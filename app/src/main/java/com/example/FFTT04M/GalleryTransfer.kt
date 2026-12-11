@@ -102,7 +102,7 @@ object GalleryTransfer {
             .map { it.nameWithoutExtension }.toSet()
             .forEach { base ->
                 val side = File(dst, "$base.json")
-                if (!side.exists()) runCatching { side.writeText(metaJsonFor(ctx, base)) }
+                if (!side.exists() && hasMeta(ctx, base)) runCatching { side.writeText(metaJsonFor(ctx, base)) }
             }
         sp.edit { putBoolean(MIGRATED_FLAG, true) }
     }
@@ -123,11 +123,18 @@ object GalleryTransfer {
         return meta.toString()
     }
 
+    /** True when this recording has any per-recording prefs worth writing to a sidecar. */
+    fun hasMeta(ctx: Context, base: String): Boolean =
+        ctx.getSharedPreferences(prefsNameForFile("$base.wav"), Context.MODE_PRIVATE).all.isNotEmpty()
+
     /** Write/refresh the <base>.json settings sidecar so the recording's analysis state survives an
      *  uninstall (the rec_<base> prefs themselves live in app-private storage that gets wiped). */
     fun writeMetaSidecar(ctx: Context, base: String) {
         val dir = recordingsDir(ctx) ?: return
         if (!File(dir, "$base.wav").exists() && !File(dir, "$base.flac").exists()) return
+        // No per-recording prefs (never opened, or wiped by a reinstall / owned by the sibling app that
+        // shares this folder): writing now would produce a blank "{}" and overwrite a surviving sidecar.
+        if (!hasMeta(ctx, base)) return
         runCatching { File(dir, "$base.json").writeText(metaJsonFor(ctx, base)) }
     }
 
