@@ -325,12 +325,21 @@ class GalleryActivity : AppCompatActivity() {
      *  refreshes to show the active value. */
     private fun showRejectSensitivityDialog() {
         val current = com.example.FFTT04M.cough.AutoReject.voteRejectThreshold(this)
-        val presets = listOf(
-            // Measured 2026-10-07 (desktop :deviceCoughGate, out-of-fold, clean labels): coughs lost / non-coughs rejected
+        // Coughs lost / non-coughs rejected, on the user's 1,354 labelled clips. Without the HuBERT model the vote
+        // runs DSP-only and the same threshold behaves very differently, so quote the numbers for this phone's mode.
+        val hubert = DeviceCaps.hubertAllowed(this) && com.example.FFTT04M.cough.HubertModelManager.isPresent(this)
+        val presets = if (hubert) listOf(
+            // 2026-10-07, desktop :deviceCoughGate, out-of-fold
             0.10f to "Conservative (0.10) — ~4% coughs lost / ~56% non-coughs rejected",
             0.20f to "Default (0.20) — ~7% / ~87%",
             0.26f to "Balanced (0.26) — ~8% / ~92%",
             0.35f to "Aggressive (0.35) — ~10% / ~94%, may reject real coughs",
+        ) else listOf(
+            // 2026-12-19, the shipped fuser with headP = headMean (in-sample)
+            0.10f to "Conservative (0.10) — ~1% coughs lost / ~4% non-coughs rejected",
+            0.20f to "Default (0.20) — ~4% / ~26%",
+            0.26f to "Balanced (0.26) — ~8% / ~46%",
+            0.35f to "Aggressive (0.35) — ~18% / ~71%, will reject real coughs",
         )
         val labels = presets.map { it.second }.toTypedArray()
         val checked = presets.indexOfFirst { it.first == current }.let { if (it < 0) 1 else it }

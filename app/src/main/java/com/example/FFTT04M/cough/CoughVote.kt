@@ -10,9 +10,9 @@ import kotlin.math.exp
  * P(cough), trained IN-DOMAIN on the user's own labelled device clips (desktop `:desktop:deviceCoughGate`).
  *
  * Why a vote: the single ALLDATA-trained models over-fire on the USER's own voice (the OOD problem — see
- * [AutoReject]). Measured on 2711 labelled device clips (5-fold CV, @90% cough recall): the current
- * forest gate alone is 71% false-positive; the vote is 32% — the in-domain HuBERT head is the driver,
- * with the forest + DSP cues adding a bit and giving a DSP-only fallback (56%, still far below 71%).
+ * [AutoReject]). Measured on the user's 1,354 own-labelled device clips (day-grouped out-of-fold, @90% cough
+ * recall, 2026-10-07): the vote is 5.2% false-positive, driven by the in-domain HuBERT head (5.7% alone).
+ * Without an embedding it degrades to a much weaker DSP-only vote; see [AutoReject] for those numbers.
  *
  * Two bundled assets:
  *   - `device_cough_head.json` : a 768→32→2 ReLU MLP over the whole-clip HuBERT embedding, trained on the

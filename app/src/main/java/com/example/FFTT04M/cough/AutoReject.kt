@@ -34,7 +34,9 @@ object AutoReject {
     // trained on text half-written by the auto-matcher — see FFTT04D HANDOFF 2026-10-05). Measured
     // out-of-fold by `:desktop:deviceCoughGate` (coughs lost / non-coughs rejected): 0.10 → 3.6% / 56%,
     // 0.20 → 6.6% / 87%, 0.26 → 8.4% / 92%, 0.35 → 9.7% / 94%; the 90%-recall point is ≈0.37.
-    // DSP-only phones (no HuBERT model downloaded): 0.20 → 5.6% / 33%. Not yet device-validated.
+    // DSP-only phones (no HuBERT model downloaded), shipped fuser with headP = headMean, in-sample, 2026-12-19:
+    // 0.10 → 1.0% / 4%, 0.20 → 3.8% / 26%, 0.26 → 8.4% / 46%, 0.35 → 17.9% / 71%. (The trainer's own "DSP-only"
+    // rows are for a separately trained fuser that is not shipped.) Not yet device-validated.
     const val DEFAULT_VOTE_REJECT_THRESHOLD = 0.20f
 
     /** Current reject threshold — user preference if set, else [DEFAULT_VOTE_REJECT_THRESHOLD]. */
