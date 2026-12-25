@@ -1186,8 +1186,9 @@ class MainActivity : AppCompatActivity() {
             icon?.let { bmp -> runCatching {
                 java.io.FileOutputStream(png).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
             } }
-            // Auto-label from the closest cough/non-cough DB match (no-op if no bundled ref).
-            runCatching { com.example.FFTT04M.cough.ClipMatcher.annotate(this, wav, c.pcm, sampleRate) }
+            // No .txt here: that sidecar is the USER's label. An auto-match guess written to it blocked
+            // AutoReject and leaked into the desktop's manual labels. The .phon decode replaces it and is
+            // made by ClipBackfill when the Gallery opens (HuBERT is too heavy to run alongside Listen).
         }
         runOnUiThread { flashCoughSaved(autoCoughCount) }
     }

@@ -64,13 +64,25 @@ object AutoReject {
         return voteSaysNotCough || letterSaysBackground
     }
 
+    /** True when [txt] holds something the user may have written. Only a file that is purely an old
+     *  machine-written "auto-match (top 3)" dump doesn't count; empty or unreadable files do, so any
+     *  doubt keeps the clip. */
+    fun hasUserComment(txt: File): Boolean {
+        if (!txt.exists()) return false
+        val lines = runCatching { txt.readText() }.getOrNull()?.trim()?.lines() ?: return true
+        // Dump = "auto-match…" header + "  1) label  [src, d=…]" rows; any other line is the user's.
+        return !(lines[0].startsWith("auto-match", true) &&
+            lines.drop(1).all { it.isBlank() || AUTO_MATCH_ROW.matches(it) })
+    }
+    private val AUTO_MATCH_ROW = Regex("""^\s*\d+\) .*\[.*d=.*]\s*$""")
+
     /** Move [wav] + its sidecars to `<recordingsDir>/rejected/`. Returns true if the clip was rejected.
      *  Pass [pcm]/[sr] so the in-domain [CoughVote] can run (the caller already has the samples). */
     fun reject(ctx: Context, wav: File, decoded: PhonemeDecoder.Decoded, pcm: FloatArray? = null, sr: Int = 44100): Boolean {
         if (!eligible(ctx, decoded, pcm, sr)) return false
         val dir = wav.parentFile ?: return false
         val base = wav.nameWithoutExtension
-        if (File(dir, "$base.txt").exists()) return false        // user-labelled → never auto-reject
+        if (hasUserComment(File(dir, "$base.txt"))) return false // user-labelled → never auto-reject
         val trash = File(dir, SUBDIR).apply { if (!isDirectory) mkdirs() }
         var moved = false
         for (ext in listOf("wav", "png", "txt", "phon", "json")) {
@@ -101,7 +113,7 @@ object AutoReject {
         for ((i, wav) in wavs.withIndex()) {
             if (cancelled()) break
             onProgress(i + 1, wavs.size)
-            if (File(dir, "${wav.nameWithoutExtension}.txt").isFile) continue   // commented → skip (fast path)
+            if (hasUserComment(File(dir, "${wav.nameWithoutExtension}.txt"))) continue   // commented → skip (fast path)
             val data = runCatching { com.example.FFTT04M.WavReader.read(wav) }.getOrNull() ?: continue
             val decoded = runCatching { PhonemeDecoder.annotate(ctx, wav, data.samples, data.sampleRate) }.getOrNull() ?: continue
             if (reject(ctx, wav, decoded, data.samples, data.sampleRate)) rejected++
